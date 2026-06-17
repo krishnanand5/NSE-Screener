@@ -1,0 +1,11 @@
+strategy: value
+description: Cheap on classic multiples, high quality
+rules:
+  - pe_ttm < 25
+  - pb < 3
+  - roe > 15
+  - debt_to_equity < 0.5
+rank:
+  by: roe
+  desc: true
+  top: 20

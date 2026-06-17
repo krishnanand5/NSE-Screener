@@ -1,0 +1,11 @@
+strategy: momentum
+description: Trending up with positive momentum
+rules:
+  - rsi_14.between(50, 70)
+  - close > sma_200
+  - macd_hist > 0
+  - adx_14 > 20
+rank:
+  by: rsi_14
+  desc: true
+  top: 20

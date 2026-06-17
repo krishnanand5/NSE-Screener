@@ -1,0 +1,11 @@
+strategy: breakdown_short
+description: Short breakdown — 52w low with volume + bearish pattern confirmation
+rules:
+  - close <= lo_52w
+  - vol_ratio_20 > 2
+  - rsi_14 < 40
+  - pat_breakout_down == true
+rank:
+  by: vol_ratio_20
+  desc: true
+  top: 20

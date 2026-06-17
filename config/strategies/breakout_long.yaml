@@ -1,0 +1,11 @@
+strategy: breakout_long
+description: Long breakout — 52w high with volume + bullish pattern confirmation
+rules:
+  - close >= hi_52w
+  - vol_ratio_20 > 2
+  - rsi_14 > 60
+  - pat_breakout_up == true
+rank:
+  by: vol_ratio_20
+  desc: true
+  top: 20

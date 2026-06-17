@@ -1,0 +1,11 @@
+{
+  "name": "nse-screener",
+  "private": true,
+  "scripts": {
+    "start": "npx concurrently -n sidecar,api,ui -c cyan,green,yellow \"cd nse_server && npx tsx server.ts\" \"cd server && npx tsx src/index.ts\" \"cd frontend && npm run dev\"",
+    "dev": "npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

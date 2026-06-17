@@ -1,0 +1,21 @@
+import type { AnalyzeResponse, HealthResponse } from "./types";
+
+const BASE = "/api";
+
+export async function checkHealth(): Promise<HealthResponse> {
+  const r = await fetch(`${BASE}/health`);
+  if (!r.ok) throw new Error(`Health check failed: ${r.status}`);
+  return r.json();
+}
+
+export async function analyzeSymbol(
+  symbol: string,
+  years: number = 2,
+  timeframe: string = "daily"
+): Promise<AnalyzeResponse> {
+  const params = new URLSearchParams({ symbol, years: String(years), timeframe });
+  const r = await fetch(`${BASE}/analyze?${params}`);
+  if (r.status === 404) throw new Error(`Symbol "${symbol}" not found`);
+  if (!r.ok) throw new Error(`Analysis failed: ${r.status}`);
+  return r.json();
+}

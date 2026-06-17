@@ -1,0 +1,10 @@
+strategy: breakout
+description: Long breakout — 52w high with volume confirmation (legacy alias for breakout_long)
+rules:
+  - close >= hi_52w
+  - vol_ratio_20 > 2
+  - rsi_14 > 60
+rank:
+  by: vol_ratio_20
+  desc: true
+  top: 20

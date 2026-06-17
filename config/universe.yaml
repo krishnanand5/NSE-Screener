@@ -1,0 +1,11 @@
+# Default universe: Nifty 500. Override via SCREENER_UNIVERSE env var.
+# Valid values: nifty50, nifty100, nifty200, nifty500, nse_all, bse_all
+universe: nifty500
+
+# Exclusions
+min_avg_turnover_cr: 1.0  # 20-day avg turnover >= ₹1 Cr
+min_listing_days: 250
+
+# Refresh
+instruments_refresh_days: 7
+holidays_refresh_days: 30
