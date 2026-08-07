@@ -38,6 +38,13 @@ const PATTERN_LABELS: Record<string, string> = {
   pat_symmetrical_triangle: "Sym△",
 };
 
+const OUTCOME_META: Record<string, { label: string; color: "success" | "error" | "warning" | "default" }> = {
+  hit: { label: "Hit", color: "success" },
+  reversed: { label: "Reversed", color: "error" },
+  pending: { label: "Pending", color: "warning" },
+  expired: { label: "Expired", color: "default" },
+};
+
 export default function PatternSection({
   latestPatterns,
   patternHistory,
@@ -118,10 +125,16 @@ export default function PatternSection({
                 </TableCell>
               ))}
               <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
-                Actual
+                Outcome
               </TableCell>
               <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
-                Target
+                To Swing
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
+                Fwd%
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
+                Potential Target
               </TableCell>
               <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
                 Chart
@@ -144,8 +157,23 @@ export default function PatternSection({
                       </TableCell>
                     );
                   })}
+                  <TableCell sx={{ fontSize: "0.75rem", textAlign: "center", px: 0.5 }}>
+                    {row.outcome && OUTCOME_META[row.outcome] ? (
+                      <Chip
+                        label={OUTCOME_META[row.outcome].label}
+                        size="small"
+                        color={OUTCOME_META[row.outcome].color}
+                        variant="outlined"
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.swing_pct != null ? (row.swing_pct > 0 ? "#26a69a" : "#ef5350") : "text.disabled" }}>
                     {row.swing_pct != null ? `${row.swing_pct > 0 ? "+" : ""}${row.swing_pct.toFixed(1)}%` : "—"}
+                  </TableCell>
+                  <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.forward_return_pct != null ? (row.forward_return_pct >= 0 ? "#26a69a" : "#ef5350") : "text.disabled" }}>
+                    {row.forward_return_pct != null ? `${row.forward_return_pct > 0 ? "+" : ""}${row.forward_return_pct.toFixed(1)}%` : "—"}
                   </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.projected_target != null ? (row.projected_dir === "up" ? "#26a69a" : "#ef5350") : "text.disabled" }}>
                     {row.projected_target != null ? row.projected_target.toFixed(1) : "—"}
@@ -168,7 +196,8 @@ export default function PatternSection({
         <PatternChartModal
           row={chartRow}
           candles={candles}
-          markers={markers}
+          nearestResistance={nearestResistance}
+          nearestSupport={nearestSupport}
           onClose={() => setChartRow(null)}
         />
       )}

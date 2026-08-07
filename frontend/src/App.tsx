@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import {
   Container,
   AppBar,
@@ -9,8 +9,6 @@ import {
   Alert,
   Divider,
   Stack,
-  FormControlLabel,
-  Switch,
 } from "@mui/material";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 
@@ -18,16 +16,26 @@ import SymbolInput from "./components/SymbolInput";
 import PriceChart from "./components/PriceChart";
 import MetricsPanel from "./components/MetricsPanel";
 import PatternSection from "./components/PatternSection";
-import StrategyResults from "./components/StrategyResults";
+import InsightsCard from "./components/InsightsCard";
+import ChartSettingsDialog, { PatternFilters } from "./components/ChartSettingsDialog";
 
 import { analyzeSymbol } from "./api";
 import type { AnalyzeResponse } from "./types";
+
+const DEFAULT_FILTERS: PatternFilters = {
+  candlestick: false,
+  structural: false,
+  triangle: false,
+  breakout: false,
+};
 
 export default function App() {
   const [data, setData] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showMarkers, setShowMarkers] = useState(false);
+  const [patternFilters, setPatternFilters] = useState<PatternFilters>(DEFAULT_FILTERS);
+  const [showSR, setShowSR] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleAnalyze = useCallback(async (symbol: string, years: number, timeframe: string) => {
     setLoading(true);
@@ -42,6 +50,24 @@ export default function App() {
       setLoading(false);
     }
   }, []);
+
+  const filteredMarkers = useMemo(() => {
+    if (!data) return [];
+    return data.markers.filter((m) => {
+      const group = (
+        m.pattern.startsWith("pat_doji") || m.pattern.startsWith("pat_hammer") ||
+        m.pattern.startsWith("pat_shooting") || m.pattern.startsWith("pat_marubozu") ||
+        m.pattern.startsWith("pat_engulfing")
+      ) ? "candlestick" as const : (
+        m.pattern.startsWith("pat_double") || m.pattern.startsWith("pat_hh") ||
+        m.pattern.startsWith("pat_ll") || m.pattern.startsWith("pat_head") ||
+        m.pattern.startsWith("pat_inv")
+      ) ? "structural" as const : (
+        m.pattern.includes("triangle")
+      ) ? "triangle" as const : "breakout" as const;
+      return patternFilters[group];
+    });
+  }, [data, patternFilters]);
 
   return (
     <Box sx={{ bgcolor: "background.default", minHeight: "100vh" }}>
@@ -76,12 +102,15 @@ export default function App() {
               </Typography>
 
               <Box>
-                <FormControlLabel
-                  control={<Switch size="small" checked={showMarkers} onChange={(_, v) => setShowMarkers(v)} />}
-                  label="Pattern markers"
-                  sx={{ mb: 0.5 }}
+                <PriceChart
+                  candles={data.candles}
+                  markers={data.markers}
+                  patternFilters={patternFilters}
+                  showSR={showSR}
+                  resistanceLevels={data.resistance_levels ?? []}
+                  supportLevels={data.support_levels ?? []}
+                  onOpenSettings={() => setSettingsOpen(true)}
                 />
-                <PriceChart candles={data.candles} markers={showMarkers ? data.markers : []} />
               </Box>
 
               <MetricsPanel
@@ -102,11 +131,20 @@ export default function App() {
 
               <Divider />
 
-              <StrategyResults strategies={data.strategies} />
+              <InsightsCard insights={data.insights} summaries={data.summaries} />
             </>
           )}
         </Stack>
       </Container>
+
+      <ChartSettingsDialog
+        open={settingsOpen}
+        filters={patternFilters}
+        showSR={showSR}
+        onClose={() => setSettingsOpen(false)}
+        onFiltersChange={setPatternFilters}
+        onShowSRChange={setShowSR}
+      />
     </Box>
   );
 }

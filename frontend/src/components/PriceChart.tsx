@@ -1,10 +1,18 @@
 import { useEffect, useRef } from "react";
 import { createChart, ColorType, IChartApi } from "lightweight-charts";
+import { Box, IconButton } from "@mui/material";
+import SettingsIcon from "@mui/icons-material/Settings";
 import type { Candle, PatternMarker } from "../types";
+import type { PatternFilters } from "./ChartSettingsDialog";
 
 interface Props {
   candles: Candle[];
   markers?: PatternMarker[];
+  patternFilters: PatternFilters;
+  showSR: boolean;
+  resistanceLevels: number[];
+  supportLevels: number[];
+  onOpenSettings: () => void;
 }
 
 const MARKER_STYLES: Record<string, { position: "aboveBar" | "belowBar" | "inBar"; shape: "arrowUp" | "arrowDown" | "circle"; color: string }> = {
@@ -34,7 +42,28 @@ const PATTERN_SHORT: Record<string, string> = {
   pat_symmetrical_triangle: "Sym△",
 };
 
-export default function PriceChart({ candles, markers = [] }: Props) {
+const PATTERN_GROUP: Record<string, keyof PatternFilters> = {
+  pat_doji: "candlestick",
+  pat_hammer: "candlestick",
+  pat_shooting_star: "candlestick",
+  pat_marubozu_bull: "candlestick",
+  pat_marubozu_bear: "candlestick",
+  pat_engulfing_bull: "candlestick",
+  pat_engulfing_bear: "candlestick",
+  pat_double_top: "structural",
+  pat_double_bottom: "structural",
+  pat_hh_hl: "structural",
+  pat_ll_lh: "structural",
+  pat_head_shoulders: "structural",
+  pat_inv_head_shoulders: "structural",
+  pat_ascending_triangle: "triangle",
+  pat_descending_triangle: "triangle",
+  pat_symmetrical_triangle: "triangle",
+  pat_breakout_up: "breakout",
+  pat_breakout_down: "breakout",
+};
+
+export default function PriceChart({ candles, markers = [], patternFilters, showSR, resistanceLevels, supportLevels, onOpenSettings }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
@@ -81,19 +110,41 @@ export default function PriceChart({ candles, markers = [] }: Props) {
       }))
     );
 
-    // pattern markers
-    const markerData = markers.map((m) => {
-      const style = MARKER_STYLES[m.direction] ?? MARKER_STYLES.neutral;
-      return {
-        time: m.ts,
-        position: style.position,
-        shape: style.shape,
-        color: style.color,
-        text: PATTERN_SHORT[m.pattern] ?? m.pattern,
-      };
+    // Pattern markers filtered by group
+    const filtered = markers.filter((m) => {
+      const group = PATTERN_GROUP[m.pattern];
+      return group ? patternFilters[group] : false;
     });
-    if (markerData.length) {
-      candleSeries.setMarkers(markerData);
+    if (filtered.length) {
+      candleSeries.setMarkers(
+        filtered.map((m) => {
+          const style = MARKER_STYLES[m.direction] ?? MARKER_STYLES.neutral;
+          return {
+            time: m.ts,
+            position: style.position,
+            shape: style.shape,
+            color: style.color,
+            text: PATTERN_SHORT[m.pattern] ?? m.pattern,
+          };
+        })
+      );
+    }
+
+    // S/R lines
+    const priceLines: { id: string; remove: () => void }[] = [];
+    if (showSR) {
+      for (const r of resistanceLevels) {
+        priceLines.push(candleSeries.createPriceLine({
+          price: r, color: "#ef5350", lineWidth: 1, lineStyle: 2,
+          axisLabelVisible: true, title: "R",
+        }));
+      }
+      for (const s of supportLevels) {
+        priceLines.push(candleSeries.createPriceLine({
+          price: s, color: "#26a69a", lineWidth: 1, lineStyle: 2,
+          axisLabelVisible: true, title: "S",
+        }));
+      }
     }
 
     const volumeSeries = chart.addHistogramSeries({
@@ -128,12 +179,29 @@ export default function PriceChart({ candles, markers = [] }: Props) {
       chart.remove();
       chartRef.current = null;
     };
-  }, [candles, markers]);
+  }, [candles, markers, patternFilters, showSR, resistanceLevels, supportLevels]);
 
   return (
-    <div
-      ref={containerRef}
-      style={{ width: "100%", borderRadius: 8, overflow: "hidden" }}
-    />
+    <Box sx={{ position: "relative" }}>
+      <div
+        ref={containerRef}
+        style={{ width: "100%", borderRadius: 8, overflow: "hidden" }}
+      />
+      <IconButton
+        onClick={onOpenSettings}
+        size="small"
+        sx={{
+          position: "absolute",
+          top: 8,
+          right: 8,
+          bgcolor: "rgba(0,0,0,0.6)",
+          color: "#d1d4dc",
+          "&:hover": { bgcolor: "rgba(0,0,0,0.8)" },
+          zIndex: 10,
+        }}
+      >
+        <SettingsIcon fontSize="small" />
+      </IconButton>
+    </Box>
   );
 }

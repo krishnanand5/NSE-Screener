@@ -8,6 +8,15 @@ export async function checkHealth(): Promise<HealthResponse> {
   return r.json();
 }
 
+export async function validateSymbol(symbol: string): Promise<{ valid: boolean; name?: string }> {
+  try {
+    const r = await fetch(`${BASE}/validate/${encodeURIComponent(symbol)}`);
+    if (!r.ok) return { valid: false };
+    return r.json();
+  } catch {
+    return { valid: false };
+  }
+}
 export async function analyzeSymbol(
   symbol: string,
   years: number = 2,
