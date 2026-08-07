@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { dirname } from "path";
+import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { UpstoxClient } from "./data/upstox_client.js";
 import { computeAllIndicators, FullResult } from "./indicators/technical.js";
@@ -121,7 +121,11 @@ function resampleCandles(candles: ParsedCandle[], timeframe: string): ParsedCand
 
 app.get("/api/health", async (_req, res) => {
   const running = await client.isRunning();
-  const response: HealthResponse = { status: "ok", upstox: running };
+  const response: HealthResponse = {
+    status: "ok",
+    upstox: running,
+    token_set: !!process.env.UPSTOX_ANALYTICS_TOKEN,
+  };
   res.json(response);
 });
 
@@ -362,6 +366,15 @@ app.get("/api/analyze", async (req, res) => {
     res.status(500).json({ error: err.message || "Internal server error" });
   }
 });
+
+const distDir = process.env.NSE_SCREENER_DIST;
+if (distDir) {
+  app.use(express.static(distDir));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    res.sendFile(join(distDir, "index.html"));
+  });
+}
 
 const PORT = parseInt(process.env.PORT || "8000", 10);
 app.listen(PORT, () => {

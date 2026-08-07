@@ -109,4 +109,5 @@ export interface AnalyzeResponse {
 export interface HealthResponse {
   status: string;
   upstox: boolean;
+  token_set: boolean;
 }
