@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { createChart, ColorType, IChartApi } from "lightweight-charts";
+import { createChart, ColorType, IChartApi, IPriceLine } from "lightweight-charts";
 import { Box, IconButton } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
 import type { Candle, PatternMarker } from "../types";
@@ -131,7 +131,7 @@ export default function PriceChart({ candles, markers = [], patternFilters, show
     }
 
     // S/R lines
-    const priceLines: { id: string; remove: () => void }[] = [];
+    const priceLines: IPriceLine[] = [];
     if (showSR) {
       for (const r of resistanceLevels) {
         priceLines.push(candleSeries.createPriceLine({
