@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for the main window (served by the bundled Express sidecar)",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-get-token",
+    "allow-set-token"
+  ],
+  "remote": {
+    "urls": ["http://127.0.0.1:8765", "http://127.0.0.1:8765/*"]
+  }
+}

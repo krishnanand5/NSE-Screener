@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-get-token"
+description = "Enables reading the stored Upstox token"
+commands.allow = ["get_token"]
+
+[[permission]]
+identifier = "allow-set-token"
+description = "Enables saving the Upstox token to the OS keychain"
+commands.allow = ["set_token"]
