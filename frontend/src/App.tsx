@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Container,
   AppBar,
@@ -9,8 +9,11 @@ import {
   Alert,
   Divider,
   Stack,
+  IconButton,
+  Button,
 } from "@mui/material";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
+import SettingsIcon from "@mui/icons-material/Settings";
 
 import SymbolInput from "./components/SymbolInput";
 import PriceChart from "./components/PriceChart";
@@ -18,9 +21,10 @@ import MetricsPanel from "./components/MetricsPanel";
 import PatternSection from "./components/PatternSection";
 import InsightsCard from "./components/InsightsCard";
 import ChartSettingsDialog, { PatternFilters } from "./components/ChartSettingsDialog";
+import SettingsDialog from "./components/SettingsDialog";
 
-import { analyzeSymbol } from "./api";
-import type { AnalyzeResponse } from "./types";
+import { analyzeSymbol, checkHealth } from "./api";
+import type { AnalyzeResponse, HealthResponse } from "./types";
 
 const DEFAULT_FILTERS: PatternFilters = {
   candlestick: false,
@@ -36,6 +40,30 @@ export default function App() {
   const [patternFilters, setPatternFilters] = useState<PatternFilters>(DEFAULT_FILTERS);
   const [showSR, setShowSR] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [appSettingsOpen, setAppSettingsOpen] = useState(false);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthErr, setHealthErr] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const h = await checkHealth();
+        if (!cancelled) {
+          setHealth(h);
+          setHealthErr(false);
+        }
+      } catch {
+        if (!cancelled) setHealthErr(true);
+      }
+    };
+    poll();
+    const id = setInterval(poll, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
 
   const handleAnalyze = useCallback(async (symbol: string, years: number, timeframe: string) => {
     setLoading(true);
@@ -77,12 +105,37 @@ export default function App() {
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             NSE Screener
           </Typography>
+          <Box sx={{ flexGrow: 1 }} />
+          <IconButton color="inherit" onClick={() => setAppSettingsOpen(true)}>
+            <SettingsIcon />
+          </IconButton>
         </Toolbar>
       </AppBar>
 
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <Stack spacing={3}>
           <SymbolInput onAnalyze={handleAnalyze} loading={loading} />
+
+          {healthErr && !health && (
+            <Alert severity="info">Connecting to server…</Alert>
+          )}
+
+          {health && !health.token_set && (
+            <Alert
+              severity="warning"
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => setAppSettingsOpen(true)}
+                >
+                  Set token
+                </Button>
+              }
+            >
+              No Upstox Analytics Token configured.
+            </Alert>
+          )}
 
           {error && <Alert severity="error">{error}</Alert>}
 
@@ -144,6 +197,12 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         onFiltersChange={setPatternFilters}
         onShowSRChange={setShowSR}
+      />
+
+      <SettingsDialog
+        open={appSettingsOpen}
+        onClose={() => setAppSettingsOpen(false)}
+        onTokenSaved={() => setHealthErr(false)}
       />
     </Box>
   );
