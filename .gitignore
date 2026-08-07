@@ -17,3 +17,10 @@ logs/*.log
 logs/*.csv
 
 .coverage
+
+# Tauri / Rust build output
+src-tauri/target/
+src-tauri/binaries/
+src-tauri/gen/
+
+*.tsbuildinfo
