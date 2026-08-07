@@ -1,25 +1,28 @@
 import express from "express";
 import cors from "cors";
-import { readFileSync, readdirSync } from "fs";
-import { join, dirname } from "path";
+import { dirname } from "path";
 import { fileURLToPath } from "url";
-import { NseClient } from "./data/nse_client.js";
+import { UpstoxClient } from "./data/upstox_client.js";
 import { computeAllIndicators, FullResult } from "./indicators/technical.js";
-import { evaluateRow } from "./engine/rules.js";
+import { buildInsights } from "./engine/insights.js";
+import { evaluateOutcome } from "./engine/outcomes.js";
 import {
-  Candle, Indicators, StrategyResult, PatternRow, PatternMarker,
+  Candle, Indicators, PatternRow, PatternMarker, PatternOutcome,
   AnalyzeResponse, HealthResponse,
 } from "./types.js";
-import yaml from "js-yaml";
+
+const cache = new Map<string, { data: any; ts: number }>();
+const CACHE_TTL_MS = 3600_000;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const STRATEGIES_DIR = join(__dirname, "../../config/strategies");
 
 const app = express();
 app.use(cors({ origin: "*" }));
 app.use(express.json());
 
-const client = new NseClient();
+const client = new UpstoxClient();
+
+const OUTCOME_MAX_BARS = 10;
 
 const PATTERN_DIRECTIONS: Record<string, string> = {
   pat_doji: "neutral",
@@ -118,19 +121,35 @@ function resampleCandles(candles: ParsedCandle[], timeframe: string): ParsedCand
 
 app.get("/api/health", async (_req, res) => {
   const running = await client.isRunning();
-  const response: HealthResponse = { status: "ok", nse_server: running };
+  const response: HealthResponse = { status: "ok", upstox: running };
   res.json(response);
+});
+
+app.get("/api/validate/:symbol", async (req, res) => {
+  try {
+    const info = await client.getSymbolInfo(req.params.symbol);
+    res.json({ valid: true, name: info.description || null });
+  } catch {
+    res.json({ valid: false });
+  }
 });
 
 app.get("/api/analyze", async (req, res) => {
   try {
     const symbol = (req.query.symbol as string || "TCS").toUpperCase();
-    const years = parseInt(req.query.years as string || "2", 10);
+    const years = parseFloat(req.query.years as string || "2");
     const timeframe = (req.query.timeframe as string || "daily") as "daily" | "weekly" | "monthly";
+
+    const cacheKey = `${symbol}:${years}:${timeframe}`;
+    const cached = cache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      res.json(cached.data);
+      return;
+    }
 
     const end = new Date();
     const start = new Date(end);
-    start.setFullYear(start.getFullYear() - years);
+    start.setMonth(start.getMonth() - Math.round(years * 12));
 
     const raw = await client.getDailyData(
       symbol,
@@ -217,7 +236,39 @@ app.get("/api/analyze", async (req, res) => {
       }
     }
 
-    // Projected target per bar
+    // S/R from swing points (also drives pattern outcome levels)
+    const latestClose = candles[candles.length - 1]?.close ?? 0;
+
+    const swingHighs: number[] = [];
+    const swingLows: number[] = [];
+    for (let i = 0; i < indicatorResults.length; i++) {
+      if (indicatorResults[i].swing_high) swingHighs.push(candles[i].high);
+      if (indicatorResults[i].swing_low) swingLows.push(candles[i].low);
+    }
+
+    function deduplicate(levels: number[], tol = 0.01): number[] {
+      const groups: number[][] = [];
+      for (const l of levels) {
+        let added = false;
+        for (const g of groups) {
+          if (Math.abs(l - g[0]) / Math.max(g[0], 0.01) <= tol) { g.push(l); added = true; break; }
+        }
+        if (!added) groups.push([l]);
+      }
+      return groups.map(g => g.reduce((s, v) => s + v, 0) / g.length).slice(0, 8);
+    }
+
+    const above = swingHighs.filter(h => h > latestClose).sort((a, b) => a - b);
+    const below = swingLows.filter(l => l < latestClose).sort((a, b) => b - a);
+    const nearestResistance = above.length > 0 ? above[0] : null;
+    const nearestSupport = below.length > 0 ? below[0] : null;
+    const resistance_levels = deduplicate(above);
+    const support_levels = deduplicate(below);
+
+    const allResistance = deduplicate([...swingHighs].sort((a, b) => a - b));
+    const allSupport = deduplicate([...swingLows].sort((a, b) => b - a));
+
+    // Projected target + retrospective outcome per bar
     const last20 = Math.max(0, indicatorResults.length - 20);
     const patternHistory: PatternRow[] = [];
     for (let i = last20; i < indicatorResults.length; i++) {
@@ -249,54 +300,40 @@ app.get("/api/analyze", async (req, res) => {
         }
       }
 
+      let outcome: PatternOutcome | null = null;
+      let forwardReturnPct: number | null = null;
+      if (projectedDir !== null && projectedTarget !== null && r.atr_14 !== null) {
+        const forward = candles.slice(i + 1, i + 1 + OUTCOME_MAX_BARS).map(x => ({ high: x.high, low: x.low, close: x.close }));
+        const res = evaluateOutcome({
+          entry: c.close,
+          direction: projectedDir as "up" | "down",
+          atr: r.atr_14,
+          target: projectedTarget,
+          nearResistance: allResistance.find(l => l > c.close) ?? null,
+          nearSupport: allSupport.find(l => l < c.close) ?? null,
+          forward,
+          maxBars: OUTCOME_MAX_BARS,
+        });
+        outcome = res.outcome;
+        forwardReturnPct = res.forward_return_pct;
+      } else {
+        outcome = "neutral";
+      }
+
       patternHistory.push({
         ts: c.ts,
         ...patValues,
         swing_pct: r.next_swing_pct,
         projected_target: projectedTarget,
         projected_dir: projectedDir,
+        outcome,
+        forward_return_pct: forwardReturnPct,
       } as PatternRow);
     }
 
-    // S/R from swing points
-    const latestClose = candles[candles.length - 1]?.close ?? 0;
-    let nearestResistance: number | null = null;
-    let nearestSupport: number | null = null;
-
-    const swingHighs: number[] = [];
-    const swingLows: number[] = [];
-    for (let i = 0; i < indicatorResults.length; i++) {
-      if (indicatorResults[i].swing_high) swingHighs.push(candles[i].high);
-      if (indicatorResults[i].swing_low) swingLows.push(candles[i].low);
-    }
-
-    const above = swingHighs.filter(h => h > latestClose);
-    if (above.length > 0) nearestResistance = Math.min(...above);
-    const below = swingLows.filter(l => l < latestClose);
-    if (below.length > 0) nearestSupport = Math.max(...below);
-
-    // Strategies
-    let strategyFiles: string[] = [];
-    try { strategyFiles = readdirSync(STRATEGIES_DIR).filter(f => f.endsWith(".yaml")); } catch {}
-
-    const strategies: StrategyResult[] = [];
-    for (const fname of strategyFiles.sort()) {
-      try {
-        const content = readFileSync(join(STRATEGIES_DIR, fname), "utf-8");
-        const cfg = yaml.load(content) as any;
-        const rules: string[] = cfg?.rules || [];
-        if (rules.length === 0) continue;
-
-        const row: Record<string, any> = {};
-        for (const key of Object.keys(latest)) {
-          row[key] = (latest as any)[key];
-        }
-        row.close = candles[candles.length - 1]?.close ?? 0;
-
-        const { passed, failed } = evaluateRow(row, rules);
-        strategies.push({ name: cfg.strategy || fname.replace(".yaml", ""), passed, failed_rules: failed });
-      } catch {}
-    }
+    const fund = await client.getFundamentals(symbol);
+    const lastClose = candles[candles.length - 1]?.close ?? 0;
+    const { insights, summaries } = buildInsights({ ...(latest as any), close: lastClose }, fund);
 
     const response: AnalyzeResponse = {
       symbol,
@@ -304,14 +341,23 @@ app.get("/api/analyze", async (req, res) => {
       latest_indicators: latestIndicators,
       latest_patterns: latestPatterns,
       pattern_history: patternHistory,
-      strategies,
+      insights,
+      summaries,
+      fundamentals: fund,
       markers,
       nearest_resistance: nearestResistance,
       nearest_support: nearestSupport,
+      resistance_levels,
+      support_levels,
     };
 
+    cache.set(cacheKey, { data: response, ts: Date.now() });
     res.json(response);
   } catch (err: any) {
+    if (err?.name === "UpstoxApiError" && String(err.message).startsWith("No NSE instrument found")) {
+      res.status(404).json({ error: err.message });
+      return;
+    }
     console.error("analyze error:", err);
     res.status(500).json({ error: err.message || "Internal server error" });
   }

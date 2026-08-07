@@ -27,11 +27,35 @@ export interface Indicators {
   close: number | null;
 }
 
-export interface StrategyResult {
-  name: string;
-  passed: boolean;
-  failed_rules: string[];
+export interface Fundamentals {
+  pe_ttm: number;
+  pb: number;
+  roe: number;
+  roce: number;
+  ttm_pat: number;
 }
+
+export type InsightGroup = "valuation" | "quality" | "momentum" | "volume";
+
+export interface Insight {
+  key: string;
+  label: string;
+  group: InsightGroup;
+  value: number | null;
+  threshold: string;
+  pass: boolean;
+  phrase: string;
+}
+
+export interface GroupSummary {
+  group: InsightGroup;
+  label: string;
+  passed: number;
+  total: number;
+  takeaway: string;
+}
+
+export type PatternOutcome = "hit" | "reversed" | "expired" | "pending" | "neutral";
 
 export interface PatternRow {
   ts: string;
@@ -56,6 +80,8 @@ export interface PatternRow {
   swing_pct: number | null;
   projected_target: number | null;
   projected_dir: string | null;
+  outcome: PatternOutcome | null;
+  forward_return_pct: number | null;
 }
 
 export interface PatternMarker {
@@ -70,23 +96,17 @@ export interface AnalyzeResponse {
   latest_indicators: Indicators;
   latest_patterns: Record<string, boolean>;
   pattern_history: PatternRow[];
-  strategies: StrategyResult[];
+  insights: Insight[];
+  summaries: GroupSummary[];
+  fundamentals: Fundamentals | null;
   markers: PatternMarker[];
   nearest_resistance: number | null;
   nearest_support: number | null;
+  resistance_levels: number[];
+  support_levels: number[];
 }
 
 export interface HealthResponse {
   status: string;
-  nse_server: boolean;
-}
-
-export interface StrRow {
-  close: number;
-  open: number;
-  high: number;
-  low: number;
-  volume: number;
-  turnover?: number;
-  [key: string]: number | boolean | null | undefined;
+  upstox: boolean;
 }

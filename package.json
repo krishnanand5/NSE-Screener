@@ -2,7 +2,7 @@
   "name": "nse-screener",
   "private": true,
   "scripts": {
-    "start": "npx concurrently -n sidecar,api,ui -c cyan,green,yellow \"cd nse_server && npx tsx server.ts\" \"cd server && npx tsx src/index.ts\" \"cd frontend && npm run dev\"",
+    "start": "npx concurrently -n api,ui -c green,yellow \"cd server && npx tsx src/index.ts\" \"cd frontend && npm run dev\"",
     "dev": "npm start"
   },
   "devDependencies": {
