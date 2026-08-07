@@ -38,6 +38,33 @@ const PATTERN_LABELS: Record<string, string> = {
   pat_symmetrical_triangle: "Sym△",
 };
 
+const PATTERN_DIRECTIONS: Record<string, "bullish" | "bearish" | "neutral"> = {
+  pat_doji: "neutral",
+  pat_hammer: "bullish",
+  pat_shooting_star: "bearish",
+  pat_marubozu_bull: "bullish",
+  pat_marubozu_bear: "bearish",
+  pat_engulfing_bull: "bullish",
+  pat_engulfing_bear: "bearish",
+  pat_double_top: "bearish",
+  pat_double_bottom: "bullish",
+  pat_hh_hl: "bullish",
+  pat_ll_lh: "bearish",
+  pat_head_shoulders: "bearish",
+  pat_inv_head_shoulders: "bullish",
+  pat_breakout_up: "bullish",
+  pat_breakout_down: "bearish",
+  pat_ascending_triangle: "bullish",
+  pat_descending_triangle: "bearish",
+  pat_symmetrical_triangle: "neutral",
+};
+
+const PATTERN_COLORS: Record<string, string> = {
+  bullish: "#26a69a",
+  bearish: "#ef5350",
+  neutral: "#ffca28",
+};
+
 const OUTCOME_META: Record<string, { label: string; color: "success" | "error" | "warning" | "default" }> = {
   hit: { label: "Hit", color: "success" },
   reversed: { label: "Reversed", color: "error" },
@@ -151,9 +178,11 @@ export default function PatternSection({
                   </TableCell>
                   {activeCols.map((label) => {
                     const key = Object.keys(PATTERN_LABELS).find((k) => PATTERN_LABELS[k] === label)!;
+                    const fired = (row as any)[key];
+                    const dir = PATTERN_DIRECTIONS[key] ?? "neutral";
                     return (
-                      <TableCell key={label} sx={{ fontSize: "0.75rem", textAlign: "center", px: 0.5, color: (row as any)[key] ? "#26a69a" : "text.disabled" }}>
-                        {(row as any)[key] ? "✓" : "·"}
+                      <TableCell key={label} sx={{ fontSize: "0.75rem", textAlign: "center", px: 0.5, color: fired ? PATTERN_COLORS[dir] : "text.disabled" }}>
+                        {fired ? "✓" : "·"}
                       </TableCell>
                     );
                   })}
