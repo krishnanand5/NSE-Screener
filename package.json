@@ -5,6 +5,7 @@
     "start": "npx concurrently -n api,ui -c green,yellow \"cd server && npx tsx src/index.ts\" \"cd frontend && npm run dev\"",
     "dev": "npm start",
     "sidecar": "bash scripts/build-sidecar.sh",
+    "tauri": "tauri",
     "tauri:dev": "npm run sidecar && cd src-tauri && npx tauri dev",
     "tauri:build": "npm run sidecar && npm --prefix frontend run build && cd src-tauri && npx tauri build"
   },
