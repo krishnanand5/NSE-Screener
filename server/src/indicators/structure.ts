@@ -1,5 +1,7 @@
 import { Candle } from "../types.js";
 
+const PATTERN_TOLERANCE = 0.02;
+
 function recentPoints(mask: boolean[], n: number): number[] {
   const idxs: number[] = [];
   for (let i = mask.length - 1; i >= 0 && idxs.length < n; i--) {
@@ -188,7 +190,7 @@ function localTroughs(lows: number[]): boolean[] {
   return out;
 }
 
-function horizontal(vals: number[], tol = 0.02): boolean {
+function horizontal(vals: number[], tol = PATTERN_TOLERANCE): boolean {
   if (vals.length < 2) return true;
   const mid = (Math.max(...vals) + Math.min(...vals)) / 2;
   return vals.every(v => Math.abs(v - mid) / mid <= tol);

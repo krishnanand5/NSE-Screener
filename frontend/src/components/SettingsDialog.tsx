@@ -53,7 +53,7 @@ export default function SettingsDialog({ open, onClose, onTokenSaved }: Props) {
       if (t.ok) {
         (t as any).invoke("get_token")
           .then((tok: string | null) => setExisting(!!tok))
-          .catch(() => {});
+          .catch(() => setExisting(false));
       }
     });
   }, [open, inTauri]);

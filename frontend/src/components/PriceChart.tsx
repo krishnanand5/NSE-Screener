@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { createChart, ColorType, IChartApi, IPriceLine } from "lightweight-charts";
+import { createChart, ColorType, IChartApi } from "lightweight-charts";
 import { Box, IconButton } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
 import type { Candle, PatternMarker } from "../types";
 import type { PatternFilters } from "./ChartSettingsDialog";
+import { COLORS } from "../constants";
 
 interface Props {
   candles: Candle[];
@@ -16,9 +17,9 @@ interface Props {
 }
 
 const MARKER_STYLES: Record<string, { position: "aboveBar" | "belowBar" | "inBar"; shape: "arrowUp" | "arrowDown" | "circle"; color: string }> = {
-  bullish: { position: "belowBar", shape: "arrowUp", color: "#26a69a" },
-  bearish: { position: "aboveBar", shape: "arrowDown", color: "#ef5350" },
-  neutral: { position: "inBar", shape: "circle", color: "#ffd54f" },
+  bullish: { position: "belowBar", shape: "arrowUp", color: COLORS.bullish },
+  bearish: { position: "aboveBar", shape: "arrowDown", color: COLORS.bearish },
+  neutral: { position: "inBar", shape: "circle", color: COLORS.neutral },
 };
 
 const PATTERN_SHORT: Record<string, string> = {
@@ -92,12 +93,12 @@ export default function PriceChart({ candles, markers = [], patternFilters, show
     });
 
     const candleSeries = chart.addCandlestickSeries({
-      upColor: "#26a69a",
-      downColor: "#ef5350",
-      borderUpColor: "#26a69a",
-      borderDownColor: "#ef5350",
-      wickUpColor: "#26a69a",
-      wickDownColor: "#ef5350",
+      upColor: COLORS.bullish,
+      downColor: COLORS.bearish,
+      borderUpColor: COLORS.bullish,
+      borderDownColor: COLORS.bearish,
+      wickUpColor: COLORS.bullish,
+      wickDownColor: COLORS.bearish,
     });
 
     candleSeries.setData(
@@ -131,19 +132,18 @@ export default function PriceChart({ candles, markers = [], patternFilters, show
     }
 
     // S/R lines
-    const priceLines: IPriceLine[] = [];
     if (showSR) {
       for (const r of resistanceLevels) {
-        priceLines.push(candleSeries.createPriceLine({
-          price: r, color: "#ef5350", lineWidth: 1, lineStyle: 2,
+        candleSeries.createPriceLine({
+          price: r, color: COLORS.bearish, lineWidth: 1, lineStyle: 2,
           axisLabelVisible: true, title: "R",
-        }));
+        });
       }
       for (const s of supportLevels) {
-        priceLines.push(candleSeries.createPriceLine({
-          price: s, color: "#26a69a", lineWidth: 1, lineStyle: 2,
+        candleSeries.createPriceLine({
+          price: s, color: COLORS.bullish, lineWidth: 1, lineStyle: 2,
           axisLabelVisible: true, title: "S",
-        }));
+        });
       }
     }
 

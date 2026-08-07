@@ -3,6 +3,7 @@ import { Candle } from "../types.js";
 const BODY_TINY = 0.10;
 const BODY_SMALL = 0.30;
 const WICK_LONG = 0.60;
+const WICK_SHORT = 0.20;
 const BODY_BIG = 0.70;
 
 function body(c: Candle): number {
@@ -44,14 +45,14 @@ export function hammer(c: Candle): boolean {
   const r = range(c);
   if (isNaN(r) || r === 0) return false;
   const bodyFrac = body(c) / r;
-  return bodyFrac <= BODY_SMALL && lowerWick(c) >= WICK_LONG && upperWick(c) <= 0.20;
+  return bodyFrac <= BODY_SMALL && lowerWick(c) >= WICK_LONG && upperWick(c) <= WICK_SHORT;
 }
 
 export function shootingStar(c: Candle): boolean {
   const r = range(c);
   if (isNaN(r) || r === 0) return false;
   const bodyFrac = body(c) / r;
-  return bodyFrac <= BODY_SMALL && upperWick(c) >= WICK_LONG && lowerWick(c) <= 0.20;
+  return bodyFrac <= BODY_SMALL && upperWick(c) >= WICK_LONG && lowerWick(c) <= WICK_SHORT;
 }
 
 export function marubozuBull(c: Candle): boolean {

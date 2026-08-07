@@ -3,6 +3,7 @@ import { Dialog, DialogTitle, DialogContent, IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { createChart, ColorType } from "lightweight-charts";
 import type { Candle, PatternRow } from "../types";
+import { COLORS } from "../constants";
 
 interface Props {
   row: PatternRow;
@@ -66,9 +67,9 @@ export default function PatternChartModal({ row, candles, nearestResistance, nea
     });
 
     const candleSeries = chart.addCandlestickSeries({
-      upColor: "#26a69a", downColor: "#ef5350",
-      borderUpColor: "#26a69a", borderDownColor: "#ef5350",
-      wickUpColor: "#26a69a", wickDownColor: "#ef5350",
+      upColor: COLORS.bullish, downColor: COLORS.bearish,
+      borderUpColor: COLORS.bullish, borderDownColor: COLORS.bearish,
+      wickUpColor: COLORS.bullish, wickDownColor: COLORS.bearish,
     });
     candleSeries.setData(slice.map((c) => ({ time: c.ts, open: c.open, high: c.high, low: c.low, close: c.close })));
 
