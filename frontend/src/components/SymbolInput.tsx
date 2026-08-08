@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
+  Autocomplete,
   TextField,
   Button,
   Stack,
@@ -8,8 +9,10 @@ import {
   FormControl,
   InputLabel,
   Typography,
+  Box,
 } from "@mui/material";
-import { validateSymbol } from "../api";
+import { searchSymbols, validateSymbol } from "../api";
+import type { SearchHit } from "../api";
 
 interface Props {
   onAnalyze: (symbol: string, years: number, timeframe: string) => void;
@@ -23,6 +26,24 @@ export default function SymbolInput({ onAnalyze, loading }: Props) {
   const [years, setYears] = useState(2);
   const [timeframe, setTimeframe] = useState("daily");
   const [error, setError] = useState<string | null>(null);
+  const [options, setOptions] = useState<SearchHit[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const handleSearch = (input: string) => {
+    clearTimeout(timerRef.current);
+    const q = input.trim().toUpperCase();
+    if (q.length < 2) {
+      setOptions([]);
+      return;
+    }
+    setSearchLoading(true);
+    timerRef.current = setTimeout(async () => {
+      const results = await searchSymbols(q);
+      setOptions(results);
+      setSearchLoading(false);
+    }, 300);
+  };
 
   const handleSubmit = async () => {
     const sym = symbol.trim().toUpperCase();
@@ -30,24 +51,55 @@ export default function SymbolInput({ onAnalyze, loading }: Props) {
     setError(null);
     const result = await validateSymbol(sym);
     if (!result.valid) {
-      setError(`"${sym}" is not a valid NSE symbol`);
+      setError(`"${sym}" is not a valid NSE/BSE symbol`);
       return;
     }
     onAnalyze(sym, years, timeframe);
   };
 
+  useEffect(() => {
+    return () => clearTimeout(timerRef.current);
+  }, []);
+
   return (
     <Stack direction="column" spacing={1}>
       <Stack direction="row" spacing={2} alignItems="center">
-        <TextField
-          label="Stock Symbol"
-          variant="outlined"
-          size="small"
+        <Autocomplete
+          freeSolo
+          options={options}
+          getOptionLabel={(opt) => (typeof opt === "string" ? opt : opt.symbol)}
+          loading={searchLoading}
           value={symbol}
-          onChange={(e) => { setSymbol(e.target.value.toUpperCase()); setError(null); }}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-          error={!!error}
-          sx={{ width: 180 }}
+          onInputChange={(_, val) => {
+            setSymbol(val.toUpperCase());
+            setError(null);
+            handleSearch(val);
+          }}
+          onChange={(_, val) => {
+            if (val && typeof val !== "string") {
+              setSymbol(val.symbol);
+              onAnalyze(val.symbol, years, timeframe);
+            }
+          }}
+          renderOption={(props, opt) => (
+            <Box component="li" {...props} key={opt.symbol}>
+              <span>
+                <b>{opt.symbol}</b> — {opt.name}
+              </span>
+            </Box>
+          )}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Stock Symbol"
+              variant="outlined"
+              size="small"
+              error={!!error}
+              onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+              sx={{ width: 260 }}
+            />
+          )}
+          sx={{ width: 260 }}
         />
         <FormControl size="small" sx={{ width: 120 }}>
           <InputLabel>Lookback</InputLabel>

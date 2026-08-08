@@ -8,6 +8,22 @@ export async function checkHealth(): Promise<HealthResponse> {
   return r.json();
 }
 
+export interface SearchHit {
+  symbol: string;
+  name: string;
+}
+
+export async function searchSymbols(q: string): Promise<SearchHit[]> {
+  if (q.length < 2) return [];
+  try {
+    const r = await fetch(`${BASE}/search?q=${encodeURIComponent(q)}`);
+    if (!r.ok) return [];
+    return r.json();
+  } catch {
+    return [];
+  }
+}
+
 export async function validateSymbol(symbol: string): Promise<{ valid: boolean; name?: string }> {
   try {
     const r = await fetch(`${BASE}/validate/${encodeURIComponent(symbol)}`);

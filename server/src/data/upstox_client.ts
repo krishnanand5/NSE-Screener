@@ -40,6 +40,11 @@ interface CachedInstrument {
   name: string;
 }
 
+export interface SearchHit {
+  symbol: string;
+  name: string;
+}
+
 export function normalizeFundamentals(raw: Record<string, unknown>): Fundamentals | null {
   const num = (v: unknown): number => {
     if (v === null || v === undefined) return NaN;
@@ -90,7 +95,7 @@ export class UpstoxClient {
     if (cached) return cached;
 
     const res: any = await promisify((cb) =>
-      this.instruments.searchInstrument(upper, { exchanges: "NSE", segments: "EQ", records: 10 }, cb)
+      this.instruments.searchInstrument(upper, { exchanges: "NSE,BSE", segments: "EQ", records: 10 }, cb)
     );
     const items: any[] = res?.data || [];
     const match =
@@ -98,7 +103,7 @@ export class UpstoxClient {
       items.find((i) => i.shortName?.toUpperCase() === upper) ||
       items[0];
 
-    if (!match) throw new UpstoxApiError(`No NSE instrument found for symbol ${upper}`);
+    if (!match) throw new UpstoxApiError(`No instrument found for symbol ${upper}`);
 
     const entry: CachedInstrument = {
       instrumentKey: match.instrumentKey,
@@ -182,5 +187,15 @@ export class UpstoxClient {
     } catch {
       return null;
     }
+  }
+
+  async searchInstruments(query: string): Promise<SearchHit[]> {
+    const res: any = await promisify((cb) =>
+      this.instruments.searchInstrument(query, { exchanges: "NSE,BSE", segments: "EQ", records: 10 }, cb)
+    );
+    const items: any[] = res?.data || [];
+    return items
+      .filter((i) => i.tradingSymbol)
+      .map((i) => ({ symbol: i.tradingSymbol, name: i.shortName || i.name || "" }));
   }
 }

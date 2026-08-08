@@ -6,6 +6,7 @@ import { UpstoxClient } from "./data/upstox_client.js";
 import { computeAllIndicators, FullResult } from "./indicators/technical.js";
 import { buildInsights } from "./engine/insights.js";
 import { evaluateOutcome } from "./engine/outcomes.js";
+import { computeConfidenceBreakdown } from "./engine/confidence.js";
 import {
   Candle, Indicators, PatternRow, PatternMarker, PatternOutcome,
   AnalyzeResponse, HealthResponse,
@@ -13,6 +14,9 @@ import {
 
 const cache = new Map<string, { data: any; ts: number }>();
 const CACHE_TTL_MS = 3600_000;
+
+const searchCache = new Map<string, { results: any[]; ts: number }>();
+const SEARCH_TTL_MS = 300_000;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -135,6 +139,25 @@ app.get("/api/validate/:symbol", async (req, res) => {
     res.json({ valid: true, name: info.description || null });
   } catch {
     res.json({ valid: false });
+  }
+});
+
+app.get("/api/search", async (req, res) => {
+  const q = (req.query.q as string || "").trim().toUpperCase();
+  if (q.length < 2) { res.json([]); return; }
+
+  const cached = searchCache.get(q);
+  if (cached && Date.now() - cached.ts < SEARCH_TTL_MS) {
+    res.json(cached.results);
+    return;
+  }
+
+  try {
+    const results = await client.searchInstruments(q);
+    searchCache.set(q, { results, ts: Date.now() });
+    res.json(results);
+  } catch {
+    res.json([]);
   }
 });
 
@@ -324,6 +347,8 @@ app.get("/api/analyze", async (req, res) => {
         outcome = "neutral";
       }
 
+      const breakdown = computeConfidenceBreakdown({ ...(r as any), close: c.close });
+
       patternHistory.push({
         ts: c.ts,
         ...patValues,
@@ -332,6 +357,8 @@ app.get("/api/analyze", async (req, res) => {
         projected_dir: projectedDir,
         outcome,
         forward_return_pct: forwardReturnPct,
+        confidence: breakdown.totalScore,
+        confidence_breakdown: breakdown,
       } as PatternRow);
     }
 
