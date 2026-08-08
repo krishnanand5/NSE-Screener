@@ -8,6 +8,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import type { PatternRow, Candle, PatternMarker } from "../types";
 import { COLORS, PATTERN_DIRECTIONS } from "../constants";
 import PatternChartModal from "./PatternChartModal";
+import ConfidenceModal from "./ConfidenceModal";
 
 interface Props {
   latestPatterns: Record<string, boolean>;
@@ -55,6 +56,7 @@ export default function PatternSection({
   nearestSupport,
 }: Props) {
   const [chartRow, setChartRow] = useState<PatternRow | null>(null);
+  const [confidenceRow, setConfidenceRow] = useState<PatternRow | null>(null);
   const fired = Object.entries(latestPatterns).filter(([, v]) => v);
   const activeCols = [...new Set(patternHistory.flatMap((r) =>
     Object.entries(PATTERN_LABELS).filter(([k]) => (r as any)[k]).map(([, v]) => v)
@@ -129,6 +131,9 @@ export default function PatternSection({
                 Outcome
               </TableCell>
               <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
+                Confidence
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
                 To Swing
               </TableCell>
               <TableCell sx={{ fontWeight: 600, fontSize: "0.7rem", position: "sticky", top: 0, bgcolor: "background.paper" }}>
@@ -172,6 +177,20 @@ export default function PatternSection({
                       "—"
                     )}
                   </TableCell>
+                  <TableCell
+                    sx={{
+                      fontSize: "0.75rem",
+                      textAlign: "center",
+                      px: 0.5,
+                      fontWeight: row.confidence != null ? 600 : undefined,
+                      color: row.confidence != null ? (row.confidence > 15 ? COLORS.bullish : row.confidence < -15 ? COLORS.bearish : "text.secondary") : "text.disabled",
+                      cursor: row.confidence != null ? "pointer" : "default",
+                      "&:hover": row.confidence != null ? { bgcolor: "action.hover" } : {},
+                    }}
+                    onClick={() => row.confidence != null && setConfidenceRow(row)}
+                  >
+                    {row.confidence != null ? `${row.confidence > 0 ? "+" : ""}${row.confidence.toFixed(0)}% ${row.confidence > 15 ? "↑" : row.confidence < -15 ? "↓" : "→"}` : "—"}
+                  </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.swing_pct != null ? (row.swing_pct > 0 ? COLORS.bullish : COLORS.bearish) : "text.disabled" }}>
                     {row.swing_pct != null ? `${row.swing_pct > 0 ? "+" : ""}${row.swing_pct.toFixed(1)}%` : "—"}
                   </TableCell>
@@ -204,6 +223,13 @@ export default function PatternSection({
           onClose={() => setChartRow(null)}
         />
       )}
+
+      <ConfidenceModal
+        open={!!confidenceRow}
+        onClose={() => setConfidenceRow(null)}
+        date={confidenceRow?.ts ?? ""}
+        breakdown={confidenceRow?.confidence_breakdown ?? null}
+      />
     </Box>
   );
 }

@@ -55,6 +55,25 @@ export interface GroupSummary {
   takeaway: string;
 }
 
+export interface ConfidenceComponent {
+  name: string;
+  rawValue: string;
+  contribution: number;
+  weight: number;
+  available: boolean;
+}
+
+export interface ConfidenceBreakdown {
+  components: ConfidenceComponent[];
+  totalScore: number | null;
+  trendContext: {
+    closeVsSma200: string | null;
+    priceVsSuperTrend: string | null;
+    adxLevel: string | null;
+    volumeContext: string | null;
+  };
+}
+
 export type PatternOutcome = "hit" | "reversed" | "expired" | "pending" | "neutral";
 
 export interface PatternRow {
@@ -82,6 +101,8 @@ export interface PatternRow {
   projected_dir: string | null;
   outcome: PatternOutcome | null;
   forward_return_pct: number | null;
+  confidence: number | null;
+  confidence_breakdown: ConfidenceBreakdown | null;
 }
 
 export interface PatternMarker {

@@ -1,0 +1,164 @@
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  IconButton,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Box,
+  Divider,
+  Chip,
+} from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import type { ConfidenceBreakdown } from "../types";
+import { COLORS } from "../constants";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  date: string;
+  breakdown: ConfidenceBreakdown | null;
+}
+
+function contribColor(v: number): string {
+  if (v > 5) return COLORS.bullish;
+  if (v < -5) return COLORS.bearish;
+  return "text.secondary";
+}
+
+function contribIcon(v: number): string {
+  if (v > 5) return "↑";
+  if (v < -5) return "↓";
+  return "→";
+}
+
+export default function ConfidenceModal({ open, onClose, date, breakdown }: Props) {
+  if (!breakdown) return null;
+
+  const score = breakdown.totalScore ?? 0;
+  const scoreColor = score > 15 ? COLORS.bullish : score < -15 ? COLORS.bearish : "text.secondary";
+  const scoreIcon = score > 15 ? "↑" : score < -15 ? "↓" : "→";
+  const missingCount = breakdown.components.filter((c) => !c.available).length;
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Box>
+          <Typography variant="h6">Confidence for {date}</Typography>
+          <Typography variant="h4" sx={{ color: scoreColor, fontWeight: 700, mt: 0.5 }}>
+            {score > 0 ? "+" : ""}
+            {score.toFixed(0)}% {scoreIcon}
+          </Typography>
+        </Box>
+        <IconButton onClick={onClose} size="small">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers>
+        {/* Weighted Contributions */}
+        <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+          Weighted Contributions
+        </Typography>
+        <Table size="small" sx={{ mb: 3 }}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem" }}>Component</TableCell>
+              <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem" }}>Raw Value</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: "0.75rem" }}>
+                Contribution
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: "0.75rem" }}>
+                Weight
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {breakdown.components.map((c) => (
+              <TableRow key={c.name}>
+                <TableCell sx={{ fontSize: "0.8rem" }}>{c.name}</TableCell>
+                <TableCell sx={{ fontSize: "0.8rem", color: c.available ? undefined : "text.disabled" }}>
+                  {c.rawValue}
+                  {!c.available && (
+                    <Chip label="N/A" size="small" variant="outlined" sx={{ ml: 1, height: 18, fontSize: "0.65rem" }} />
+                  )}
+                </TableCell>
+                <TableCell
+                  align="right"
+                  sx={{
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    color: contribColor(c.contribution),
+                  }}
+                >
+                  {c.available ? `${c.contribution > 0 ? "+" : ""}${c.contribution.toFixed(1)}%` : "—"}
+                </TableCell>
+                <TableCell align="right" sx={{ fontSize: "0.8rem", color: "text.secondary" }}>
+                  {(c.weight * 100).toFixed(0)}%
+                </TableCell>
+              </TableRow>
+            ))}
+            <TableRow>
+              <TableCell colSpan={2} sx={{ fontWeight: 700, fontSize: "0.8rem" }}>
+                Total
+                {missingCount > 0 && (
+                  <Typography variant="caption" color="text.secondary" sx={{ ml: 1, display: "block" }}>
+                    ({missingCount} indicator{missingCount > 1 ? "s" : ""} missing — weights renormalized)
+                  </Typography>
+                )}
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700, fontSize: "0.8rem", color: scoreColor }}>
+                {score > 0 ? "+" : ""}
+                {score.toFixed(0)}%
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          </TableBody>
+        </Table>
+
+        <Divider sx={{ my: 2 }} />
+
+        {/* Raw Indicator Values */}
+        <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+          Raw Indicator Values
+        </Typography>
+        <Table size="small" sx={{ mb: 3 }}>
+          <TableBody>
+            {breakdown.components
+              .filter((c) => c.available)
+              .map((c) => (
+                <TableRow key={c.name}>
+                  <TableCell sx={{ fontSize: "0.8rem", fontWeight: 500 }}>{c.name}</TableCell>
+                  <TableCell sx={{ fontSize: "0.8rem" }}>{c.rawValue}</TableCell>
+                </TableRow>
+              ))}
+          </TableBody>
+        </Table>
+
+        <Divider sx={{ my: 2 }} />
+
+        {/* Trend Context */}
+        <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+          Trend Context
+        </Typography>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {breakdown.trendContext.closeVsSma200 && (
+            <Chip label={breakdown.trendContext.closeVsSma200} size="small" variant="outlined" />
+          )}
+          {breakdown.trendContext.priceVsSuperTrend && (
+            <Chip label={breakdown.trendContext.priceVsSuperTrend} size="small" variant="outlined" />
+          )}
+          {breakdown.trendContext.adxLevel && (
+            <Chip label={breakdown.trendContext.adxLevel} size="small" variant="outlined" />
+          )}
+          {breakdown.trendContext.volumeContext && (
+            <Chip label={breakdown.trendContext.volumeContext} size="small" variant="outlined" />
+          )}
+        </Box>
+      </DialogContent>
+    </Dialog>
+  );
+}
