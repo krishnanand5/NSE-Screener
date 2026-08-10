@@ -17,18 +17,28 @@ import type { SearchHit } from "../api";
 interface Props {
   onAnalyze: (symbol: string, years: number, timeframe: string) => void;
   loading: boolean;
+  value?: string;
+  onValueChange?: (symbol: string) => void;
 }
 
 const TIMEFRAMES = ["daily", "weekly", "monthly"];
 
-export default function SymbolInput({ onAnalyze, loading }: Props) {
-  const [symbol, setSymbol] = useState("TCS");
+export default function SymbolInput({ onAnalyze, loading, value, onValueChange }: Props) {
+  const [internalSymbol, setInternalSymbol] = useState("TCS");
+  const symbol = value ?? internalSymbol;
+  const setSymbol = onValueChange ?? setInternalSymbol;
   const [years, setYears] = useState(2);
   const [timeframe, setTimeframe] = useState("daily");
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<SearchHit[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    if (value !== undefined) {
+      setInternalSymbol(value);
+    }
+  }, [value]);
 
   const handleSearch = (input: string) => {
     clearTimeout(timerRef.current);
