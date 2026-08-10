@@ -11,14 +11,11 @@ import {
   TableRow,
 } from "@mui/material";
 import type { Insight, GroupSummary } from "../types";
+import { fmt2 } from "../format";
 
 interface Props {
   insights: Insight[];
   summaries: GroupSummary[];
-}
-
-function fmtValue(v: number): string {
-  return v % 1 === 0 ? String(v) : v.toFixed(2);
 }
 
 export default function InsightsCard({ insights, summaries }: Props) {
@@ -62,7 +59,7 @@ export default function InsightsCard({ insights, summaries }: Props) {
                       <TableRow key={c.key} sx={{ "&:last-child td": { border: 0 } }}>
                         <TableCell sx={{ px: 0 }}>{c.label}</TableCell>
                         <TableCell sx={{ px: 1, fontWeight: 500 }}>
-                          {c.value != null ? fmtValue(c.value) : "—"}
+                          {c.value != null ? fmt2(c.value) : "—"}
                         </TableCell>
                         <TableCell sx={{ px: 0, fontSize: "0.8rem", color: "text.secondary" }}>
                           {c.threshold}

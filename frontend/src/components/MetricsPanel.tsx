@@ -1,5 +1,6 @@
 import { Card, CardContent, Stack, Typography, Box } from "@mui/material";
 import type { Candle, Indicators } from "../types";
+import { fmt2 } from "../format";
 
 interface Props {
   candles: Candle[];
@@ -49,31 +50,31 @@ export default function MetricsPanel({
         Key Metrics
       </Typography>
       <Stack direction="row" flexWrap="wrap" gap={1}>
-        <Metric label="LTP" value={`₹${close.toFixed(2)}`} color={changeColor} />
+        <Metric label="LTP" value={`₹${fmt2(close)}`} color={changeColor} />
         <Metric
           label="Change"
-          value={`${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`}
+          value={`${changePct >= 0 ? "+" : ""}${fmt2(changePct)}%`}
           color={changeColor}
         />
         <Metric
           label="RSI(14)"
-          value={indicators.rsi_14?.toFixed(1) ?? "—"}
+          value={indicators.rsi_14 != null ? fmt2(indicators.rsi_14) : "—"}
         />
-        <Metric label="MACD" value={indicators.macd?.toFixed(2) ?? "—"} />
-        <Metric label="ADX(14)" value={indicators.adx_14?.toFixed(1) ?? "—"} />
-        <Metric label="ATR(14)" value={indicators.atr_14?.toFixed(2) ?? "—"} />
+        <Metric label="MACD" value={indicators.macd != null ? fmt2(indicators.macd) : "—"} />
+        <Metric label="ADX(14)" value={indicators.adx_14 != null ? fmt2(indicators.adx_14) : "—"} />
+        <Metric label="ATR(14)" value={indicators.atr_14 != null ? fmt2(indicators.atr_14) : "—"} />
           <Metric
             label="Vol / 20MA"
-            value={indicators.vol_ratio_20 != null ? indicators.vol_ratio_20.toFixed(2) + "x" : "—"}
+            value={indicators.vol_ratio_20 != null ? fmt2(indicators.vol_ratio_20) + "x" : "—"}
           />
         <Metric label="Above SMA200" value={aboveSma200} />
         <Metric
           label="52W High"
-          value={indicators.hi_52w ? `₹${indicators.hi_52w.toFixed(0)}` : "—"}
+          value={indicators.hi_52w != null ? `₹${fmt2(indicators.hi_52w)}` : "—"}
         />
         <Metric
           label="52W Low"
-          value={indicators.lo_52w ? `₹${indicators.lo_52w.toFixed(0)}` : "—"}
+          value={indicators.lo_52w != null ? `₹${fmt2(indicators.lo_52w)}` : "—"}
         />
       </Stack>
     </Box>

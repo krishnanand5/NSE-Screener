@@ -16,6 +16,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import type { ConfidenceBreakdown } from "../types";
 import { COLORS } from "../constants";
+import { fmt2 } from "../format";
 
 interface Props {
   open: boolean;
@@ -51,7 +52,7 @@ export default function ConfidenceModal({ open, onClose, date, breakdown }: Prop
           <Typography variant="h6">Confidence for {date}</Typography>
           <Typography variant="h4" sx={{ color: scoreColor, fontWeight: 700, mt: 0.5 }}>
             {score > 0 ? "+" : ""}
-            {score.toFixed(0)}% {scoreIcon}
+            {fmt2(score)}% {scoreIcon}
           </Typography>
         </Box>
         <IconButton onClick={onClose} size="small">
@@ -94,10 +95,10 @@ export default function ConfidenceModal({ open, onClose, date, breakdown }: Prop
                     color: contribColor(c.contribution),
                   }}
                 >
-                  {c.available ? `${c.contribution > 0 ? "+" : ""}${c.contribution.toFixed(1)}%` : "—"}
+                  {c.available ? `${c.contribution > 0 ? "+" : ""}${fmt2(c.contribution)}%` : "—"}
                 </TableCell>
                 <TableCell align="right" sx={{ fontSize: "0.8rem", color: "text.secondary" }}>
-                  {(c.weight * 100).toFixed(0)}%
+                  {fmt2(c.weight * 100)}%
                 </TableCell>
               </TableRow>
             ))}
@@ -112,7 +113,7 @@ export default function ConfidenceModal({ open, onClose, date, breakdown }: Prop
               </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, fontSize: "0.8rem", color: scoreColor }}>
                 {score > 0 ? "+" : ""}
-                {score.toFixed(0)}%
+                {fmt2(score)}%
               </TableCell>
               <TableCell />
             </TableRow>

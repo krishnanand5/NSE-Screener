@@ -7,6 +7,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import type { PatternRow, Candle, PatternMarker } from "../types";
 import { COLORS, PATTERN_DIRECTIONS } from "../constants";
+import { fmt2 } from "../format";
 import PatternChartModal from "./PatternChartModal";
 import ConfidenceModal from "./ConfidenceModal";
 
@@ -71,7 +72,7 @@ export default function PatternSection({
         {nearestResistance != null && (
           <Chip
             icon={<Typography sx={{ fontSize: "0.7rem" }}>R</Typography>}
-            label={`${nearestResistance.toFixed(1)}`}
+            label={fmt2(nearestResistance)}
             color="error"
             size="small"
             variant="outlined"
@@ -80,7 +81,7 @@ export default function PatternSection({
         {nearestSupport != null && (
           <Chip
             icon={<Typography sx={{ fontSize: "0.7rem" }}>S</Typography>}
-            label={`${nearestSupport.toFixed(1)}`}
+            label={fmt2(nearestSupport)}
             color="success"
             size="small"
             variant="outlined"
@@ -189,16 +190,16 @@ export default function PatternSection({
                     }}
                     onClick={() => row.confidence != null && setConfidenceRow(row)}
                   >
-                    {row.confidence != null ? `${row.confidence > 0 ? "+" : ""}${row.confidence.toFixed(0)}% ${row.confidence > 15 ? "↑" : row.confidence < -15 ? "↓" : "→"}` : "—"}
+                    {row.confidence != null ? `${row.confidence > 0 ? "+" : ""}${fmt2(row.confidence)}% ${row.confidence > 15 ? "↑" : row.confidence < -15 ? "↓" : "→"}` : "—"}
                   </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.swing_pct != null ? (row.swing_pct > 0 ? COLORS.bullish : COLORS.bearish) : "text.disabled" }}>
-                    {row.swing_pct != null ? `${row.swing_pct > 0 ? "+" : ""}${row.swing_pct.toFixed(1)}%` : "—"}
+                    {row.swing_pct != null ? `${row.swing_pct > 0 ? "+" : ""}${fmt2(row.swing_pct)}%` : "—"}
                   </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.forward_return_pct != null ? (row.forward_return_pct >= 0 ? COLORS.bullish : COLORS.bearish) : "text.disabled" }}>
-                    {row.forward_return_pct != null ? `${row.forward_return_pct > 0 ? "+" : ""}${row.forward_return_pct.toFixed(1)}%` : "—"}
+                    {row.forward_return_pct != null ? `${row.forward_return_pct > 0 ? "+" : ""}${fmt2(row.forward_return_pct)}%` : "—"}
                   </TableCell>
                   <TableCell sx={{ fontSize: "0.75rem", textAlign: "right", color: row.projected_target != null ? (row.projected_dir === "up" ? COLORS.bullish : COLORS.bearish) : "text.disabled" }}>
-                    {row.projected_target != null ? row.projected_target.toFixed(1) : "—"}
+                    {row.projected_target != null ? fmt2(row.projected_target) : "—"}
                   </TableCell>
                   <TableCell>
                     {hasAny && candleMap.has(row.ts) && (
