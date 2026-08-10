@@ -104,7 +104,9 @@ export default function ConfidenceHelp() {
         <Divider component="li" />
         <ListItem disableGutters><ListItemText primary="Projected Target" secondary="Close ± ATR × multiplier (1.5× candlestick, 2× structural). The implied move target for a pattern bar." /></ListItem>
         <Divider component="li" />
-        <ListItem disableGutters><ListItemText primary="To Swing (Fwd%)" secondary="Percentage from current close to the next swing point; also the actual forward return to outcome resolution." /></ListItem>
+        <ListItem disableGutters><ListItemText primary="To Swing" secondary="Percentage change from the current close to the next swing point (the nearest upcoming swing high or low)." /></ListItem>
+        <Divider component="li" />
+        <ListItem disableGutters><ListItemText primary="Fwd% (Forward return)" secondary="The actual percentage return from the pattern bar to the bar where the outcome was resolved (hit, reversed, or expired)." /></ListItem>
         <Divider component="li" />
         <ListItem disableGutters><ListItemText primary="52-week range" secondary="Rolling 252-bar highest high and lowest low." /></ListItem>
       </List>
