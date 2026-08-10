@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import SettingsIcon from "@mui/icons-material/Settings";
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 
 import SymbolInput from "./components/SymbolInput";
 import PriceChart from "./components/PriceChart";
@@ -22,6 +23,8 @@ import PatternSection from "./components/PatternSection";
 import InsightsCard from "./components/InsightsCard";
 import ChartSettingsDialog, { PatternFilters } from "./components/ChartSettingsDialog";
 import SettingsDialog from "./components/SettingsDialog";
+import WatchlistPanel from "./components/WatchlistPanel";
+import { useWatchlist } from "./hooks/useWatchlist";
 
 import { analyzeSymbol, checkHealth } from "./api";
 import type { AnalyzeResponse, HealthResponse } from "./types";
@@ -43,6 +46,9 @@ export default function App() {
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthErr, setHealthErr] = useState(false);
+  const [currentSymbol, setCurrentSymbol] = useState("TCS");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const watchlist = useWatchlist();
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +72,7 @@ export default function App() {
   }, []);
 
   const handleAnalyze = useCallback(async (symbol: string, years: number, timeframe: string) => {
+    setCurrentSymbol(symbol);
     setLoading(true);
     setError(null);
     setData(null);
@@ -106,6 +113,9 @@ export default function App() {
             NSE Screener
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
+          <IconButton color="inherit" onClick={() => setDrawerOpen(true)}>
+            <BookmarkBorderIcon />
+          </IconButton>
           <IconButton color="inherit" onClick={() => setAppSettingsOpen(true)}>
             <SettingsIcon />
           </IconButton>
@@ -114,7 +124,12 @@ export default function App() {
 
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <Stack spacing={3}>
-          <SymbolInput onAnalyze={handleAnalyze} loading={loading} />
+          <SymbolInput
+            onAnalyze={handleAnalyze}
+            loading={loading}
+            value={currentSymbol}
+            onValueChange={setCurrentSymbol}
+          />
 
           {healthErr && !health && (
             <Alert severity="info">Connecting to server…</Alert>
@@ -203,6 +218,17 @@ export default function App() {
         open={appSettingsOpen}
         onClose={() => setAppSettingsOpen(false)}
         onTokenSaved={() => setHealthErr(false)}
+      />
+
+      <WatchlistPanel
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        currentSymbol={currentSymbol}
+        onSelectSymbol={(sym: string) => {
+          setCurrentSymbol(sym);
+          handleAnalyze(sym, 2, "daily");
+        }}
+        watchlist={watchlist}
       />
     </Box>
   );
