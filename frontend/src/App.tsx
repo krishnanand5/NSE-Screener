@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import SettingsIcon from "@mui/icons-material/Settings";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 
 import SymbolInput from "./components/SymbolInput";
@@ -23,6 +24,7 @@ import PatternSection from "./components/PatternSection";
 import InsightsCard from "./components/InsightsCard";
 import ChartSettingsDialog, { PatternFilters } from "./components/ChartSettingsDialog";
 import SettingsDialog from "./components/SettingsDialog";
+import HelpDialog from "./components/HelpDialog";
 import WatchlistPanel from "./components/WatchlistPanel";
 import { useWatchlist } from "./hooks/useWatchlist";
 
@@ -44,6 +46,7 @@ export default function App() {
   const [showSR, setShowSR] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthErr, setHealthErr] = useState(false);
   const [currentSymbol, setCurrentSymbol] = useState("TCS");
@@ -115,6 +118,9 @@ export default function App() {
           <Box sx={{ flexGrow: 1 }} />
           <IconButton color="inherit" onClick={() => setDrawerOpen(true)}>
             <BookmarkBorderIcon />
+          </IconButton>
+          <IconButton color="inherit" onClick={() => setHelpOpen(true)}>
+            <HelpOutlineIcon />
           </IconButton>
           <IconButton color="inherit" onClick={() => setAppSettingsOpen(true)}>
             <SettingsIcon />
@@ -219,6 +225,8 @@ export default function App() {
         onClose={() => setAppSettingsOpen(false)}
         onTokenSaved={() => setHealthErr(false)}
       />
+
+      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <WatchlistPanel
         open={drawerOpen}
