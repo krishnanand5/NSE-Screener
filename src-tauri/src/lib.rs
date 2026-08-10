@@ -101,12 +101,40 @@ fn set_token(token: String, app: AppHandle, state: State<'_, SidecarState>) -> R
     restart_sidecar(&app, &state)
 }
 
+const WATCHLIST_FILENAME: &str = "watchlist.json";
+
+fn watchlist_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())
+        .map(|p| p.join(WATCHLIST_FILENAME))
+}
+
+#[tauri::command]
+fn get_watchlist(app: AppHandle) -> Vec<String> {
+    let path = watchlist_path(&app).unwrap_or_default();
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn set_watchlist(symbols: Vec<String>, app: AppHandle) -> Result<(), String> {
+    let path = watchlist_path(&app)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string(&symbols).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .manage(SidecarState(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![get_token, set_token])
+        .invoke_handler(tauri::generate_handler![get_token, set_token, get_watchlist, set_watchlist])
         .setup(|app| {
             let handle = app.handle().clone();
             let state = app.state::<SidecarState>();
