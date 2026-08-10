@@ -1,7 +1,6 @@
 export const OUTCOME_MAX_BARS = 10;
 
 export const CANDLESTICK_TARGET_MULTIPLIER = 1.5;
-export const STRUCTURAL_TARGET_MULTIPLIER = 2.0;
 
 export const PATTERN_HISTORY_BARS: Record<"daily" | "weekly" | "monthly", number> = {
   daily: 20,

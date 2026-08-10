@@ -7,10 +7,10 @@ import { computeAllIndicators, FullResult } from "./indicators/technical.js";
 import { buildInsights } from "./engine/insights.js";
 import { evaluateOutcome } from "./engine/outcomes.js";
 import { computeConfidenceBreakdown } from "./engine/confidence.js";
+import { computePivots } from "./engine/pivots.js";
 import {
   OUTCOME_MAX_BARS,
   CANDLESTICK_TARGET_MULTIPLIER,
-  STRUCTURAL_TARGET_MULTIPLIER,
   PATTERN_HISTORY_BARS,
   getPatternHistoryBars,
   PATTERN_DIRECTIONS,
@@ -278,33 +278,33 @@ app.get("/api/analyze", async (req, res) => {
       const fired = PAT_COLS.filter(col => (r as any)[col]);
       let projectedTarget: number | null = null;
       let projectedDir: string | null = null;
+      const hasStructural = fired.some(isStructuralPattern);
 
       if (fired.length > 0) {
         const bullFired = fired.some(p => BULLISH_PATS.has(p));
         const bearFired = fired.some(p => BEARISH_PATS.has(p));
         const atr = r.atr_14;
         if (atr !== null) {
-          const hasStructural = fired.some(isStructuralPattern);
-          const multi = hasStructural ? STRUCTURAL_TARGET_MULTIPLIER : CANDLESTICK_TARGET_MULTIPLIER;
           if (bullFired && !bearFired) {
-            projectedTarget = c.close + atr * multi;
             projectedDir = "up";
+            if (!hasStructural) projectedTarget = c.close + atr * CANDLESTICK_TARGET_MULTIPLIER;
           } else if (bearFired && !bullFired) {
-            projectedTarget = c.close - atr * multi;
             projectedDir = "down";
+            if (!hasStructural) projectedTarget = c.close - atr * CANDLESTICK_TARGET_MULTIPLIER;
           }
         }
       }
 
       let outcome: PatternOutcome | null = null;
       let forwardReturnPct: number | null = null;
-      if (projectedDir !== null && projectedTarget !== null && r.atr_14 !== null) {
+      if (projectedDir !== null && r.atr_14 !== null) {
         const forward = candles.slice(i + 1, i + 1 + OUTCOME_MAX_BARS).map(x => ({ high: x.high, low: x.low, close: x.close }));
         const res = evaluateOutcome({
           entry: c.close,
           direction: projectedDir as "up" | "down",
           atr: r.atr_14,
-          target: projectedTarget,
+          target: projectedTarget ?? undefined,
+          pivots: hasStructural ? computePivots(c.high, c.low, c.close) : undefined,
           nearResistance: allResistance.find(l => l > c.close) ?? null,
           nearSupport: allSupport.find(l => l < c.close) ?? null,
           forward,
