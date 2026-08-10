@@ -8,6 +8,18 @@ import { buildInsights } from "./engine/insights.js";
 import { evaluateOutcome } from "./engine/outcomes.js";
 import { computeConfidenceBreakdown } from "./engine/confidence.js";
 import {
+  OUTCOME_MAX_BARS,
+  CANDLESTICK_TARGET_MULTIPLIER,
+  STRUCTURAL_TARGET_MULTIPLIER,
+  PATTERN_HISTORY_BARS,
+  getPatternHistoryBars,
+  PATTERN_DIRECTIONS,
+  BULLISH_PATS,
+  BEARISH_PATS,
+  PAT_COLS,
+  isStructuralPattern,
+} from "./constants.js";
+import {
   Candle, Indicators, PatternRow, PatternMarker, PatternOutcome,
   AnalyzeResponse, HealthResponse,
 } from "./types.js";
@@ -25,49 +37,6 @@ app.use(cors({ origin: "*" }));
 app.use(express.json());
 
 const client = new UpstoxClient();
-
-const OUTCOME_MAX_BARS = 10;
-
-const PATTERN_DIRECTIONS: Record<string, string> = {
-  pat_doji: "neutral",
-  pat_hammer: "bullish",
-  pat_shooting_star: "bearish",
-  pat_marubozu_bull: "bullish",
-  pat_marubozu_bear: "bearish",
-  pat_engulfing_bull: "bullish",
-  pat_engulfing_bear: "bearish",
-  pat_double_top: "bearish",
-  pat_double_bottom: "bullish",
-  pat_hh_hl: "bullish",
-  pat_ll_lh: "bearish",
-  pat_head_shoulders: "bearish",
-  pat_inv_head_shoulders: "bullish",
-  pat_breakout_up: "bullish",
-  pat_breakout_down: "bearish",
-  pat_ascending_triangle: "bullish",
-  pat_descending_triangle: "bearish",
-  pat_symmetrical_triangle: "neutral",
-};
-
-const BULLISH_PATS = new Set([
-  "pat_hammer", "pat_marubozu_bull", "pat_engulfing_bull",
-  "pat_double_bottom", "pat_hh_hl", "pat_inv_head_shoulders",
-  "pat_breakout_up", "pat_ascending_triangle",
-]);
-
-const BEARISH_PATS = new Set([
-  "pat_shooting_star", "pat_marubozu_bear", "pat_engulfing_bear",
-  "pat_double_top", "pat_ll_lh", "pat_head_shoulders",
-  "pat_breakout_down", "pat_descending_triangle",
-]);
-
-const PAT_COLS = [
-  "pat_doji", "pat_hammer", "pat_shooting_star", "pat_marubozu_bull", "pat_marubozu_bear",
-  "pat_engulfing_bull", "pat_engulfing_bear", "pat_double_top", "pat_double_bottom",
-  "pat_hh_hl", "pat_ll_lh", "pat_head_shoulders", "pat_inv_head_shoulders",
-  "pat_breakout_up", "pat_breakout_down", "pat_ascending_triangle",
-  "pat_descending_triangle", "pat_symmetrical_triangle",
-];
 
 interface ParsedCandle {
   ts: string;
@@ -296,7 +265,7 @@ app.get("/api/analyze", async (req, res) => {
     const allSupport = deduplicate([...swingLows].sort((a, b) => b - a));
 
     // Projected target + retrospective outcome per bar
-    const last20 = Math.max(0, indicatorResults.length - 20);
+    const last20 = Math.max(0, indicatorResults.length - getPatternHistoryBars(timeframe));
     const patternHistory: PatternRow[] = [];
     for (let i = last20; i < indicatorResults.length; i++) {
       const r = indicatorResults[i];
@@ -315,8 +284,8 @@ app.get("/api/analyze", async (req, res) => {
         const bearFired = fired.some(p => BEARISH_PATS.has(p));
         const atr = r.atr_14;
         if (atr !== null) {
-          const hasStructural = fired.some(p => p.startsWith("pat_double_") || p.startsWith("pat_head_") || p.startsWith("pat_breakout_") || p.startsWith("pat_") && (p.includes("triangle") || p.includes("hh_hl") || p.includes("ll_lh")));
-          const multi = hasStructural ? 2.0 : 1.5;
+          const hasStructural = fired.some(isStructuralPattern);
+          const multi = hasStructural ? STRUCTURAL_TARGET_MULTIPLIER : CANDLESTICK_TARGET_MULTIPLIER;
           if (bullFired && !bearFired) {
             projectedTarget = c.close + atr * multi;
             projectedDir = "up";
