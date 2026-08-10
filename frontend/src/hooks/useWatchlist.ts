@@ -30,7 +30,15 @@ export function useWatchlist(): UseWatchlist {
         setSymbols(list ?? []);
       } else {
         const raw = localStorage.getItem(STORAGE_KEY);
-        setSymbols(raw ? JSON.parse(raw) : []);
+        let list: string[] = [];
+        if (raw) {
+          try {
+            list = JSON.parse(raw);
+          } catch {
+            list = [];
+          }
+        }
+        setSymbols(list);
       }
     });
     return () => {
