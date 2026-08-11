@@ -1,11 +1,11 @@
 [package]
-name = "nse-screener"
+name = "stocklens"
 version = "0.1.0"
 description = "NSE & BSE stock screener"
 edition = "2021"
 
 [lib]
-name = "nse_screener_lib"
+name = "stocklens_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

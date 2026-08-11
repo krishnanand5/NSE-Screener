@@ -11,6 +11,7 @@ export async function checkHealth(): Promise<HealthResponse> {
 export interface SearchHit {
   symbol: string;
   name: string;
+  exchange: string;
 }
 
 export async function searchSymbols(q: string): Promise<SearchHit[]> {

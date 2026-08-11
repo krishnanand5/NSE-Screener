@@ -230,6 +230,8 @@ export default function PatternSection({
         onClose={() => setConfidenceRow(null)}
         date={confidenceRow?.ts ?? ""}
         breakdown={confidenceRow?.confidence_breakdown ?? null}
+        pivots={confidenceRow?.pivots ?? null}
+        projectedDir={confidenceRow?.projected_dir ?? null}
       />
     </Box>
   );

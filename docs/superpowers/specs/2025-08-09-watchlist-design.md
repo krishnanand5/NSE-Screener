@@ -8,7 +8,7 @@
 
 ## Overview
 
-Add a watchlist feature to NSE-Screener. Users can save/remove stock symbols to a
+Add a watchlist feature to StockLens. Users can save/remove stock symbols to a
 watchlist, view them in a collapsible left sidebar drawer, and click any symbol to
 immediately load it into the single-stock analyzer.
 
@@ -54,7 +54,7 @@ Internal logic:
 1. On mount, detect Tauri via dynamic `import("@tauri-apps/api/core")` — same 6-line
    `getTauri()` pattern from `SettingsDialog.tsx:19-26`. Duplicate it into this hook
    (no shared utility extraction; follows the codebase convention).
-2. **Browser mode**: `localStorage.getItem("nse-screener-watchlist")` -> `JSON.parse()` -> fallback `[]`
+2. **Browser mode**: `localStorage.getItem("stocklens-watchlist")` -> `JSON.parse()` -> fallback `[]`
 3. **Tauri mode**: `invoke("get_watchlist")` -> Rust returns `string[]` -> fallback `[]`
 4. On every `add`/`remove`: compute new array, persist immediately, no debounce needed
 5. `add` is idempotent — calls `includes()` first, normalizes to `.toUpperCase()`
@@ -241,7 +241,7 @@ Register in the handler (line 109):
 ```
 
 **File location**: `{app_data_dir}/watchlist.json` (e.g.
-`~/Library/Application Support/com.nse-screener.app/watchlist.json` on macOS).
+`~/Library/Application Support/com.stocklens.app/watchlist.json` on macOS).
 
 ---
 

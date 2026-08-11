@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager, RunEvent, State};
 use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
 
-const KEYRING_SERVICE: &str = "nse-screener";
+const KEYRING_SERVICE: &str = "stocklens";
 const KEYRING_TOKEN_ACCOUNT: &str = "upstox-token";
 const SIDECAR_NAME: &str = "nse-server";
 const DEFAULT_PORT: &str = "8765";
@@ -25,7 +25,7 @@ fn save_token(token: &str) -> Result<(), String> {
 }
 
 fn dist_dir(app: &AppHandle) -> String {
-    if let Ok(dir) = std::env::var("NSE_SCREENER_DIST") {
+    if let Ok(dir) = std::env::var("STOCKLENS_DIST") {
         return dir;
     }
     if cfg!(debug_assertions) {
@@ -42,14 +42,14 @@ fn dist_dir(app: &AppHandle) -> String {
 }
 
 fn spawn_sidecar(app: &AppHandle) -> Result<CommandChild, String> {
-    let port = std::env::var("NSE_SCREENER_PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string());
+    let port = std::env::var("STOCKLENS_PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string());
     let dist = dist_dir(app);
     let token = load_token().unwrap_or_default();
 
     let sidecar = app.shell().sidecar(SIDECAR_NAME).map_err(|e| e.to_string())?;
     let (mut rx, child) = sidecar
         .env("PORT", &port)
-        .env("NSE_SCREENER_DIST", dist)
+        .env("STOCKLENS_DIST", dist)
         .env("UPSTOX_ANALYTICS_TOKEN", token)
         .spawn()
         .map_err(|e| e.to_string())?;

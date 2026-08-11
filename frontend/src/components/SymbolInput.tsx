@@ -94,7 +94,7 @@ export default function SymbolInput({ onAnalyze, loading, value, onValueChange }
           renderOption={(props, opt) => (
             <Box component="li" {...props} key={opt.symbol}>
               <span>
-                <b>{opt.symbol}</b> — {opt.name}
+                <b>{opt.symbol}</b> <small>({opt.exchange})</small> — {opt.name}
               </span>
             </Box>
           )}

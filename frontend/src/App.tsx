@@ -113,7 +113,7 @@ export default function App() {
         <Toolbar>
           <ShowChartIcon sx={{ mr: 1 }} />
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            NSE Screener
+            StockLens
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
           <IconButton color="inherit" onClick={() => setDrawerOpen(true)}>

@@ -1,5 +1,5 @@
 {
-  "name": "nse-screener-server",
+  "name": "stocklens-server",
   "private": true,
   "type": "module",
   "scripts": {

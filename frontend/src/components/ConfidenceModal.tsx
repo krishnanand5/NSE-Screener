@@ -14,7 +14,7 @@ import {
   Chip,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import type { ConfidenceBreakdown } from "../types";
+import type { ConfidenceBreakdown, PivotLevels } from "../types";
 import { COLORS } from "../constants";
 import { fmt2 } from "../format";
 
@@ -23,6 +23,8 @@ interface Props {
   onClose: () => void;
   date: string;
   breakdown: ConfidenceBreakdown | null;
+  pivots: PivotLevels | null;
+  projectedDir: string | null;
 }
 
 function contribColor(v: number): string {
@@ -37,13 +39,22 @@ function contribIcon(v: number): string {
   return "→";
 }
 
-export default function ConfidenceModal({ open, onClose, date, breakdown }: Props) {
+export default function ConfidenceModal({ open, onClose, date, breakdown, pivots, projectedDir }: Props) {
   if (!breakdown) return null;
 
   const score = breakdown.totalScore ?? 0;
   const scoreColor = score > 15 ? COLORS.bullish : score < -15 ? COLORS.bearish : "text.secondary";
   const scoreIcon = score > 15 ? "↑" : score < -15 ? "↓" : "→";
   const missingCount = breakdown.components.filter((c) => !c.available).length;
+  const pivotLevels = projectedDir === "down" ? (pivots ? [
+    { label: "S1", value: pivots.s1 },
+    { label: "S2", value: pivots.s2 },
+    { label: "S3", value: pivots.s3 },
+  ] : null) : (pivots ? [
+    { label: "R1", value: pivots.r1 },
+    { label: "R2", value: pivots.r2 },
+    { label: "R3", value: pivots.r3 },
+  ] : null);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
@@ -159,6 +170,29 @@ export default function ConfidenceModal({ open, onClose, date, breakdown }: Prop
             <Chip label={breakdown.trendContext.volumeContext} size="small" variant="outlined" />
           )}
         </Box>
+
+        {pivotLevels && (
+          <>
+            <Divider sx={{ my: 2 }} />
+
+            {/* Pivot Levels */}
+            <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+              Pivot Levels ({projectedDir === "down" ? "Breakdown Targets" : "Breakout Targets"})
+            </Typography>
+            <Table size="small">
+              <TableBody>
+                {pivotLevels.map((lvl) => (
+                  <TableRow key={lvl.label}>
+                    <TableCell sx={{ fontSize: "0.8rem", fontWeight: 500, width: 80 }}>{lvl.label}</TableCell>
+                    <TableCell sx={{ fontSize: "0.8rem", color: "text.secondary" }}>
+                      ₹{fmt2(lvl.value)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

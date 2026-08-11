@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a symbol-only watchlist to NSE-Screener with a left drawer UI, click-to-analyze, and local persistence.
+**Goal:** Add a symbol-only watchlist to StockLens with a left drawer UI, click-to-analyze, and local persistence.
 
 **Architecture:** A self-contained `useWatchlist` hook owns the symbol list and abstracts persistence (localStorage in browser, Tauri Rust JSON file in desktop). A `WatchlistPanel` MUI Drawer renders the list and calls back into App.tsx to trigger analysis. App.tsx tracks `currentSymbol` and wires the drawer together. No backend changes.
 
@@ -14,7 +14,7 @@
 - No backend / server changes. No changes to `frontend/src/types.ts` or `frontend/src/api.ts`.
 - Follow the existing `getTauri()` dynamic-import pattern from `SettingsDialog.tsx` — duplicate it (no shared utility extraction).
 - Symbols normalized to `.toUpperCase()` on add and on lookup.
-- Web dev mode uses `localStorage` key `"nse-screener-watchlist"`.
+- Web dev mode uses `localStorage` key `"stocklens-watchlist"`.
 - Tauri mode uses Rust commands `get_watchlist` / `set_watchlist` writing `watchlist.json` in the app data dir.
 - Storage is opaque to the UI layer — `App.tsx` only destructures `{ symbols, add, remove, includes }`.
 - No new npm/crate dependencies.
@@ -64,7 +64,7 @@ Create `frontend/src/hooks/useWatchlist.ts`:
 ```typescript
 import { useState, useEffect, useCallback } from "react";
 
-const STORAGE_KEY = "nse-screener-watchlist";
+const STORAGE_KEY = "stocklens-watchlist";
 
 async function getTauri() {
   try {

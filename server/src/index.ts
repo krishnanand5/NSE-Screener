@@ -328,6 +328,7 @@ app.get("/api/analyze", async (req, res) => {
         forward_return_pct: forwardReturnPct,
         confidence: breakdown.totalScore,
         confidence_breakdown: breakdown,
+        pivots: hasStructural ? computePivots(c.high, c.low, c.close) : null,
       } as PatternRow);
     }
 
@@ -363,7 +364,7 @@ app.get("/api/analyze", async (req, res) => {
   }
 });
 
-const distDir = process.env.NSE_SCREENER_DIST;
+const distDir = process.env.STOCKLENS_DIST;
 if (distDir) {
   app.use(express.static(distDir));
   app.use((req, res, next) => {
@@ -374,5 +375,5 @@ if (distDir) {
 
 const PORT = parseInt(process.env.PORT || "8000", 10);
 app.listen(PORT, () => {
-  console.log(`NSE Screener API server listening on port ${PORT}`);
+  console.log(`StockLens API server listening on port ${PORT}`);
 });

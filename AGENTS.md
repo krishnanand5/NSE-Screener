@@ -1,4 +1,4 @@
-# NSE-Screener — Build Plan
+# StockLens — Build Plan
 
 ## Overview
 A technical + fundamental stock screener for NSE & BSE equities, running as a
@@ -100,7 +100,7 @@ head & shoulders (regular + inverse), ascending/descending/symmetrical triangles
 
 ## Project Structure
 ```
-NSE-Screener/
+StockLens/
 ├── package.json           (root — `npm start` runs 2 services)
 ├── AGENTS.md
 ├── .env.example
@@ -180,19 +180,19 @@ curl "http://localhost:8000/api/analyze?symbol=TCS&years=3&timeframe=monthly"
 
 The app can ship as a native macOS/Windows desktop app. A Tauri 2 Rust shell
 spawns the Express backend as a **sidecar** (a single compiled binary) and opens
-a window at `http://127.0.0.1:8765` (fixed port, `NSE_SCREENER_PORT` overrides).
+a window at `http://127.0.0.1:8765` (fixed port, `STOCKLENS_PORT` overrides).
 
 - **Sidecar**: `scripts/build-sidecar.sh` runs `bun build --compile` for three
   targets (mac-arm64, mac-x64, win-x64) into `src-tauri/binaries/<triple>/`.
   Bun cross-compiles from any single machine. `bun --compile` bundles the whole
   server (express, upstox-js-sdk, technicalindicators) into one binary.
-- **Env injected at sidecar spawn**: `PORT`, `NSE_SCREENER_DIST` (resource dir),
+- **Env injected at sidecar spawn**: `PORT`, `STOCKLENS_DIST` (resource dir),
   `UPSTOX_ANALYTICS_TOKEN` (from OS keychain).
 - **Token flow**: `SettingsDialog.tsx` → `invoke("set_token")` → Rust stores it
   in the OS keychain (`keyring` crate) and restarts the sidecar with the new env.
   The backend never persists the token.
 - **Static UI**: Express serves the built `frontend/dist` when
-  `NSE_SCREENER_DIST` is set (SPA fallback for non-`/api` GETs).
+  `STOCKLENS_DIST` is set (SPA fallback for non-`/api` GETs).
 - **Health**: `/api/health` exposes `token_set` (a token is in env) alongside
   `upstox` (Instrument Search reachability — works even without a token).
 - **Build** (requires Rust + Bun, build-time only): `npm run tauri:build`.

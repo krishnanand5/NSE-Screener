@@ -1,4 +1,4 @@
-# NSE-Screener
+# StockLens
 Technical + fundamental stock screener for NSE & BSE equities, served via a React+MUI web UI.
 
 **Tech stack**: TypeScript end-to-end — Express 5 API, Upstox API data, React 19 frontend.

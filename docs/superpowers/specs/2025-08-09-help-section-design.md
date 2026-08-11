@@ -8,7 +8,7 @@
 
 ## Overview
 
-Add a Help section to NSE-Screener that explains every technical indicator, pattern,
+Add a Help section to StockLens that explains every technical indicator, pattern,
 and term the app surfaces to the user. Access via a `?` help icon in the AppBar,
 opening a full-screen MUI Dialog with top-level tabs per category. Content uses MUI
 Tables and Accordions to arrange categories and their constituents.

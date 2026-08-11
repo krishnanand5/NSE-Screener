@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 
-const STORAGE_KEY = "nse-screener-watchlist";
+const STORAGE_KEY = "stocklens-watchlist";
 
 async function getTauri() {
   try {

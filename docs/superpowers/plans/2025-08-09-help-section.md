@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a help dialog with tabbed reference content covering every technical indicator, pattern, insight check, and term surfaced by NSE-Screener.
+**Goal:** Add a help dialog with tabbed reference content covering every technical indicator, pattern, insight check, and term surfaced by StockLens.
 
 **Architecture:** A `HelpDialog` shell owns the Dialog + MUI Tabs and renders one of four category sub-components per active tab. Each sub-component is static JSX: MUI section headers, Tables for tabular data, and definition blocks for standalone terms. Wired from App.tsx via a `?` icon in the AppBar.
 

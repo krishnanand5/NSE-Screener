@@ -43,6 +43,7 @@ interface CachedInstrument {
 export interface SearchHit {
   symbol: string;
   name: string;
+  exchange: string;
 }
 
 export function normalizeFundamentals(raw: Record<string, unknown>): Fundamentals | null {
@@ -196,6 +197,6 @@ export class UpstoxClient {
     const items: any[] = res?.data || [];
     return items
       .filter((i) => i.tradingSymbol)
-      .map((i) => ({ symbol: i.tradingSymbol, name: i.shortName || i.name || "" }));
+      .map((i) => ({ symbol: i.tradingSymbol, name: i.shortName || i.name || "", exchange: i.exchange || "NSE" }));
   }
 }

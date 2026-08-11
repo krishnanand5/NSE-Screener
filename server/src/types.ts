@@ -76,6 +76,16 @@ export interface ConfidenceBreakdown {
   };
 }
 
+export interface PivotLevels {
+  pp: number;
+  r1: number;
+  r2: number;
+  r3: number;
+  s1: number;
+  s2: number;
+  s3: number;
+}
+
 export interface PatternRow {
   ts: string;
   pat_doji: boolean;
@@ -103,6 +113,7 @@ export interface PatternRow {
   forward_return_pct: number | null;
   confidence: number | null;
   confidence_breakdown: ConfidenceBreakdown | null;
+  pivots: PivotLevels | null;
 }
 
 export interface PatternMarker {
