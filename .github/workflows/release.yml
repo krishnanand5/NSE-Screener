@@ -1,11 +1,23 @@
-name: Windows Build
+name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.2.0)"
+        required: true
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          - platform: macos-latest
+            args: ""
+          - platform: windows-latest
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
 
     steps:
       - name: Checkout
@@ -33,7 +45,13 @@ jobs:
       - name: Install Tauri CLI
         run: npm install -g @tauri-apps/cli
 
-      - name: Build Windows sidecar
+      - name: Build sidecar (macOS)
+        if: runner.os == 'macOS'
+        working-directory: server
+        run: bun build --compile --target=bun-darwin-arm64 --outfile=../src-tauri/binaries/nse-server-aarch64-apple-darwin src/index.ts
+
+      - name: Build sidecar (Windows)
+        if: runner.os == 'Windows'
         working-directory: server
         run: bun build --compile --target=bun-windows-x64 --outfile=../src-tauri/binaries/nse-server-x86_64-pc-windows-msvc.exe src/index.ts
 
@@ -41,15 +59,12 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Tauri build
+      - name: Tauri build + release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
         with:
-          name: nse-screener-windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
+          tagName: ${{ inputs.tag }}
+          releaseName: "StockLens ${{ inputs.tag }}"
+          releaseBody: "See assets to download this version and install."
+          args: ${{ matrix.args }}
