@@ -36,8 +36,8 @@ fn dist_dir(app: &AppHandle) -> String {
             .unwrap_or_default();
     }
     app.path()
-        .resource_dir()
-        .map(|p| p.join("dist").to_string_lossy().into_owned())
+        .resolve("../frontend/dist", tauri::path::BaseDirectory::Resource)
+        .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default()
 }
 
